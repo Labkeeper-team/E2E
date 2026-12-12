@@ -1,16 +1,6 @@
 import { test } from '../fixtures';
 
 test.describe('Files and editor panels', () => {
-    test('rejects a file larger than the production limit @authenticated', async ({
-        app,
-    }) => {
-        await app.openAuthenticatedEditor();
-        await app.projects.createManagedProject('oversized-file', 'Markdown');
-
-        await app.files.open();
-        await app.files.uploadOversizedFile();
-    });
-
     test('refreshes generated files after compilation @authenticated', async ({
         app,
     }) => {

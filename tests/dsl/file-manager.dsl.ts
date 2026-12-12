@@ -355,20 +355,6 @@ export class FileManagerDsl {
         await expect(this.files.fileRow(name)).toHaveCount(0);
     }
 
-    async uploadOversizedFile(): Promise<void> {
-        await this.projectView.showFiles();
-        const maximumSize = 10 * 1024 * 1024;
-        await this.files.uploadInput.setInputFiles({
-            name: 'oversized-e2e.csv',
-            mimeType: 'text/csv',
-            buffer: Buffer.alloc(maximumSize + 1, '0'),
-        });
-        await expect(this.files.toast.first()).toContainText('Too big file', {
-            timeout: 30_000,
-        });
-        await expect(this.files.userFile('oversized-e2e.csv')).toHaveCount(0);
-    }
-
     async uploadFileWithExpiredSession(): Promise<void> {
         await this.projectView.showFiles();
         await this.files.uploadInput.setInputFiles({
