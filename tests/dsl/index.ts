@@ -14,6 +14,7 @@ import {
     ProjectListUnauthorizedError,
     ProjectsDsl,
 } from './projects.dsl';
+import { QuotaDsl } from './quota.dsl';
 import { ResponseRecorder } from './response-recorder';
 import { ResultDsl } from './result.dsl';
 import { StaticFilesDsl } from './static-files.dsl';
@@ -30,6 +31,7 @@ export class LabkeeperDsl {
     readonly navigation: NavigationDsl;
     readonly performance: EditorPerformanceDsl;
     readonly projects: ProjectsDsl;
+    readonly quotas: QuotaDsl;
     readonly results: ResultDsl;
     readonly staticFiles: StaticFilesDsl;
 
@@ -60,6 +62,7 @@ export class LabkeeperDsl {
             this.projects
         );
         this.results = new ResultDsl(page, projectView, responses);
+        this.quotas = new QuotaDsl(page, projectView);
         this.staticFiles = new StaticFilesDsl(page);
     }
 

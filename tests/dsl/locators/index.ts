@@ -6,6 +6,7 @@ export { FileManagerLocators } from './file-manager.locators';
 export { HotkeysLocators } from './hotkeys.locators';
 export { LandingLocators } from './landing.locators';
 export { ProjectLocators } from './project.locators';
+export { QuotaLocators } from './quota.locators';
 export {
     ProjectViewLocators,
     type ProjectView,
