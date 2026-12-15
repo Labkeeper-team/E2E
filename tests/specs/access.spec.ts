@@ -74,8 +74,11 @@ test.describe('Project access', () => {
             'load_csv(file_name = "data.csv")',
         ]);
         await app.compilation.runAnonymousWithCompilationErrors();
+        // The login modal opens by itself and covers the problems panel
+        await app.auth.expectLoginRequired();
+        await app.auth.closeAuthModal();
         await app.results.expectCompilationError(
-            'You may not use files unauthenticated'
+            'Sign in to use files and plots'
         );
     });
 });
