@@ -9,7 +9,8 @@ import {
 const GUEST_RUNS = 3;
 // Other LaTeX templates include project files, which a guest compilation cannot read
 const GUEST_COMPILABLE_CATEGORY = 'diploma';
-const LOGIN_REQUIRED_PROBLEM = 'Login is required to proceed';
+const LOGIN_REQUIRED_PROBLEM =
+    'Builds without signing in are used up for today';
 
 test.describe('New user LaTeX preview scenarios', () => {
     // The landing comes from production alone, so a stand serving the editor bundle on / never reaches it
