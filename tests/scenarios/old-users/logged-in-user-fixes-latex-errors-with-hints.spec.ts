@@ -107,13 +107,9 @@ test.describe('Logged-in user fixes LaTeX errors with hints', () => {
         });
 
         await test.step('switching to XeLaTeX rebuilds the document with Russian text', async () => {
-            await app.hints.switchToXelatex();
-            // в преамбуле карточки для pdfLaTeX шрифт без кириллицы: под XeLaTeX
-            // её ставит подсказка о шрифтах, переключения одного мало
-            await app.hints.expectHint('font_without_cyrillic');
-            test.expect(
-                await app.hints.applyHintFix('font_without_cyrillic')
-            ).toBe(200);
+            // кнопка вместе с движком ставит шрифт с кириллицей
+            // (LabkeeperEditor#385): преамбула карточки для pdfLaTeX его не задаёт
+            test.expect(await app.hints.switchToXelatex()).toBe(200);
             await app.results.expectPdfTextContains(RUSSIAN_LINE);
             await app.hints.savePdfWithoutWarning();
         });

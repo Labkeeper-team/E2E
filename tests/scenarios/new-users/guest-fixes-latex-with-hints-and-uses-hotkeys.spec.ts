@@ -88,18 +88,14 @@ test.describe('Guest fixes LaTeX with hints and uses hotkeys', () => {
 
         await test.step('switches to XeLaTeX from the problems panel', async () => {
             await app.hints.expectXelatexStrip();
-            if (await stopOnLogin(await app.hints.switchToXelatex())) {
+            // кнопка вместе с движком ставит шрифт с кириллицей
+            // (LabkeeperEditor#385): преамбула карточки для pdfLaTeX его не задаёт
+            const switched = await app.hints.switchToXelatex();
+            if (await stopOnLogin(switched)) {
                 return;
             }
-            // в преамбуле карточки для pdfLaTeX шрифт без кириллицы: под XeLaTeX
-            // её ставит подсказка о шрифтах, переключения одного мало
-            await app.hints.expectHint('font_without_cyrillic');
-            const fixed = await app.hints.applyHintFix('font_without_cyrillic');
-            if (await stopOnLogin(fixed)) {
-                return;
-            }
-            // пункт 23: эта сборка уже без ошибок
-            test.expect(fixed).toBe(200);
+            // пункт 23: сборка после переключения уже без ошибок
+            test.expect(switched).toBe(200);
             await app.results.expectPdfTextContains('Поиск слова');
         });
         if (loginRequired) {
