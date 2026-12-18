@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { expect, type Page, type Request } from '@playwright/test';
 import { EditorLocators, FileManagerLocators } from './locators';
 import { ProjectViewDsl } from './project-view.dsl';
@@ -40,7 +42,8 @@ export class FileManagerDsl {
     async open(): Promise<void> {
         if (this.projectView.isMobile()) {
             await this.projectView.showFiles();
-        } else {
+        } else if (!(await this.files.panel.isVisible())) {
+            // открытый менеджер кнопку прячет: второй open ничего не делает
             await this.editor.fileManagerButton.click();
         }
         await expect(this.files.panel).toBeVisible();
@@ -72,6 +75,59 @@ export class FileManagerDsl {
             buffer: Buffer.from(contents),
         });
         await expect(this.files.userFile(name)).toBeVisible({
+            timeout: 30_000,
+        });
+    }
+
+    /** Картинка из tests/assets под своим или заданным именем, в корень или в выбранную папку */
+    async uploadAsset(asset: string, name = asset): Promise<void> {
+        await this.projectView.showFiles();
+        await this.files.uploadInput.setInputFiles({
+            name,
+            mimeType: assetMimeType(asset),
+            buffer: assetBuffer(asset),
+        });
+        await expect(this.files.userFile(name)).toBeVisible({
+            timeout: 30_000,
+        });
+    }
+
+    /** Архив в менеджер файлов не загружается: редактор объясняет, где из него делают проект */
+    async uploadArchiveExpectingRefusal(name: string): Promise<void> {
+        await this.projectView.showFiles();
+        await this.files.uploadInput.setInputFiles({
+            name,
+            mimeType: 'application/zip',
+            // заголовок пустого zip: редактор узнаёт архив по содержимому, а не по имени
+            buffer: Buffer.from([
+                0x50, 0x4b, 0x05, 0x06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0,
+            ]),
+        });
+        await expect(this.files.toast.last()).toContainText(
+            'My projects → New project → Project from an archive',
+            { timeout: 30_000 }
+        );
+        await expect(this.files.userFile(name)).toHaveCount(0);
+    }
+
+    async expectTexEntryNote(text: string | RegExp): Promise<void> {
+        await expect(this.files.texEntryNote).toBeVisible({ timeout: 30_000 });
+        await expect(this.files.texEntryNote).toContainText(text);
+    }
+
+    /** «Подключить»: строка \input уходит в сегменты, а полоса пропадает */
+    async includeOpenFileInSegments(): Promise<void> {
+        await this.files.texEntryNoteButton('Include').click();
+        await expect(this.files.texEntryNote).toHaveCount(0, {
+            timeout: 30_000,
+        });
+    }
+
+    /** «Перенести в сегменты»: документ уходит в сегменты, и файл закрывается */
+    async moveOpenFileIntoSegments(): Promise<void> {
+        await this.files.texEntryNoteButton('Move into segments').click();
+        await expect(this.files.textFileEditorContent).toBeHidden({
             timeout: 30_000,
         });
     }
@@ -518,3 +574,15 @@ export class FileManagerDsl {
         );
     }
 }
+
+const ASSETS = path.join(__dirname, '..', 'assets');
+
+export const assetBuffer = (asset: string): Buffer =>
+    readFileSync(path.join(ASSETS, asset));
+
+export const assetMimeType = (asset: string): string =>
+    asset.endsWith('.png')
+        ? 'image/png'
+        : asset.endsWith('.jpg')
+          ? 'image/jpeg'
+          : 'text/plain';

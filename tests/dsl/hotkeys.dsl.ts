@@ -118,6 +118,19 @@ export class HotkeysDsl {
         return after;
     }
 
+    /**
+     * F3 к следующему совпадению. Поиск различает регистр, и в сегменте их
+     * бывает одно: тогда F3 оставляет на нём же, а текущее совпадение видно
+     */
+    async stepToNextMatch(): Promise<void> {
+        await this.press('F3');
+        await expect
+            .poll(() => this.currentMatchSegment(), {
+                message: 'F3 left no current search match',
+            })
+            .not.toBe(-1);
+    }
+
     async expectFocusedSegment(index: number): Promise<void> {
         await expect(this.editor.segmentCodeMirror(index)).toHaveClass(
             /cm-focused/
