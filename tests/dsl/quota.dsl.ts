@@ -83,8 +83,9 @@ export class QuotaDsl {
         await this.page.keyboard.insertText(text);
     }
 
-    async expectWindow(label: string): Promise<void> {
-        await expect(this.quota.window).toBeVisible({ timeout: 60_000 });
+    /** timeout: окно ждёт отказа сервера, а до него идут все загрузки по одной */
+    async expectWindow(label: string, timeout = 60_000): Promise<void> {
+        await expect(this.quota.window).toBeVisible({ timeout });
         await expect(this.quota.window).toContainText(label);
         await expect(this.quota.window).toContainText(
             'The quota can be raised'
