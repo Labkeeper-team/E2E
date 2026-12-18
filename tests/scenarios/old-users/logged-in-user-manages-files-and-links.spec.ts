@@ -22,6 +22,7 @@ test.describe('Logged-in user manages files and links', () => {
         app,
     }) => {
         test.setTimeout(15 * 60_000);
+        let firstPicture = '';
 
         await test.step('creates a LaTeX project from My projects', async () => {
             await app.openAuthenticatedEditor();
@@ -86,6 +87,7 @@ test.describe('Logged-in user manages files and links', () => {
                 PASTED_PICTURE
             );
             test.expect(text).not.toContain('\\begin{center}');
+            firstPicture = text.match(PASTED_PICTURE)?.[0] ?? '';
         });
 
         await test.step('a second picture pasted inside the first one goes on its own line', async () => {
@@ -93,17 +95,16 @@ test.describe('Logged-in user manages files and links', () => {
             await app.editor.pasteImageAtCursor(0, 'scheme.png');
             const text = await app.editor.readSegmentText(0);
             const lines = text.split('\n');
-            const first = lines.findIndex((line) =>
-                PASTED_PICTURE.test(line)
-            );
-            // первая разметка цела, вторая со своей строки ниже неё
-            test.expect(lines[first]).toMatch(
-                new RegExp(`^${PASTED_PICTURE.source}$`)
-            );
+            const first = lines.indexOf(firstPicture);
+            // первая разметка цела, вторая со своей строки ниже неё и с другим файлом
+            test.expect(first, `The segment after the second paste:\n${text}`).toBeGreaterThanOrEqual(0);
             test.expect(
                 lines
                     .slice(first + 1)
-                    .some((line) => line.includes('\\includegraphics{')),
+                    .some(
+                        (line) =>
+                            PASTED_PICTURE.test(line) && line !== firstPicture
+                    ),
                 `The segment after the second paste:\n${text}`
             ).toBe(true);
             await app.editor.waitForSaved();
