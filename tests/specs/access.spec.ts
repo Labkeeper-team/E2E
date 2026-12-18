@@ -44,7 +44,9 @@ test.describe('Project access', () => {
         await app.compilation.runAnonymousSuccessfully();
     });
 
-    test('rejects file usage in an anonymous public compilation @authenticated @conditional', async ({
+    // Сервер собирает гостю публичный проект вместе с его файлами (прод 18.12.2026):
+    // раньше он отвечал 203 и просил войти, теперь читает data.csv и отвечает 200
+    test('reads project files in an anonymous public compilation @authenticated @conditional', async ({
         app,
     }) => {
         await app.openAuthenticatedEditor();
@@ -73,12 +75,7 @@ test.describe('Project access', () => {
         await app.editor.expectSegmentTexts([
             'load_csv(file_name = "data.csv")',
         ]);
-        await app.compilation.runAnonymousWithCompilationErrors();
-        // The login modal opens by itself and covers the problems panel
-        await app.auth.expectLoginRequired();
-        await app.auth.closeAuthModal();
-        await app.results.expectCompilationError(
-            'Sign in to use files and plots'
-        );
+        await app.compilation.runAnonymousSuccessfully();
+        await app.results.expectProblemCount(0);
     });
 });

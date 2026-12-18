@@ -4,6 +4,7 @@ import {
     type Page,
     type Response,
 } from '@playwright/test';
+import { assetBuffer, assetMimeType } from './file-manager.dsl';
 import { EditorLocators, type SegmentType } from './locators';
 import { ProjectViewDsl } from './project-view.dsl';
 
@@ -142,14 +143,14 @@ export class EditorDsl {
     async appendToSegment(index: number, text: string): Promise<void> {
         const editor = this.locators.segmentEditor(index);
         await this.focusSegment(index, editor);
-        await editor.press('Control+End');
+        await editor.press('ControlOrMeta+End');
         await this.page.keyboard.insertText(text);
     }
 
     async placeCursorAtSegmentEnd(index: number): Promise<void> {
         const editor = this.locators.segmentEditor(index);
         await this.focusSegment(index, editor);
-        await editor.press('Control+End');
+        await editor.press('ControlOrMeta+End');
     }
 
     async typeInFocusedSegment(text: string): Promise<void> {
@@ -162,7 +163,7 @@ export class EditorDsl {
     ): Promise<void> {
         const editor = this.locators.segmentEditor(index);
         await this.focusSegment(index, editor);
-        await editor.press('Control+End');
+        await editor.press('ControlOrMeta+End');
 
         for (let count = 0; count < characterCount; count += 1) {
             await editor.press('Backspace');
@@ -183,7 +184,7 @@ export class EditorDsl {
     ): Promise<void> {
         const editor = this.locators.segmentEditor(index);
         await this.focusSegment(index, editor);
-        await editor.press('Control+End');
+        await editor.press('ControlOrMeta+End');
         await this.page.keyboard.down('Shift');
 
         for (let count = 0; count < characterCount; count += 1) {
@@ -276,9 +277,126 @@ export class EditorDsl {
             .toContain(text);
     }
 
+    /**
+     * Курсор стоит в сегменте с этим текстом. Так видно, что щелчок по отметке
+     * правки агента в PDF открыл правку в редакторе: до щелчка фокус вне сегментов
+     */
+    async expectCursorInSegmentWith(text: string): Promise<void> {
+        await expect
+            .poll(
+                () =>
+                    this.page.evaluate(
+                        () =>
+                            document.activeElement?.closest('.cm-content')
+                                ?.textContent ?? ''
+                    ),
+                { message: `The cursor is not in a segment with "${text}"` }
+            )
+            .toContain(text);
+    }
+
     async expectSegmentType(index: number, label: string): Promise<void> {
         await this.projectView.showEditor();
         await expect(this.locators.segmentTypeLabel(index)).toHaveText(label);
+    }
+
+    /** Курсор в конец сегмента и на столько знаков левее: внутрь скобок \includegraphics{} */
+    async placeCursorBeforeSegmentEnd(
+        index: number,
+        charactersBack: number
+    ): Promise<void> {
+        await this.placeCursorAtSegmentEnd(index);
+        for (let step = 0; step < charactersBack; step += 1) {
+            await this.page.keyboard.press('ArrowLeft');
+        }
+    }
+
+    /** Курсор в начало строки сегмента, строки с единицы */
+    async placeCursorAtLineStart(
+        index: number,
+        lineNumber: number
+    ): Promise<void> {
+        const editor = this.locators.segmentEditor(index);
+        await this.focusSegment(index, editor);
+        await this.locators.segmentLine(index, lineNumber).click();
+        await this.page.keyboard.press('Home');
+    }
+
+    /**
+     * Ctrl+V с картинкой в буфере в позицию курсора. Редактор грузит её в
+     * проект под своим именем и вставляет разметку: ждём загрузку и правку
+     */
+    async pasteImageAtCursor(index: number, asset: string): Promise<void> {
+        const before = await this.segmentText(index);
+        const uploaded = this.page.waitForResponse(
+            (response) =>
+                response.request().method() === 'PUT' &&
+                new URL(response.url()).pathname.endsWith('/file/upload'),
+            { timeout: 60_000 }
+        );
+        await this.locators.segmentEditor(index).evaluate(
+            (element, file) => {
+                const bytes = Uint8Array.from(atob(file.base64), (char) =>
+                    char.charCodeAt(0)
+                );
+                const data = new DataTransfer();
+                data.items.add(
+                    new File([bytes], file.name, { type: file.type })
+                );
+                // как в HintsDsl.pasteIntoSegment: Firefox не берёт clipboardData
+                // из параметров синтетического события
+                const event = new ClipboardEvent('paste', {
+                    bubbles: true,
+                    cancelable: true,
+                });
+                Object.defineProperty(event, 'clipboardData', { value: data });
+                element.dispatchEvent(event);
+            },
+            {
+                base64: assetBuffer(asset).toString('base64'),
+                name: asset,
+                type: assetMimeType(asset),
+            }
+        );
+        expect((await uploaded).ok()).toBeTruthy();
+        // ждём саму разметку: до LabkeeperEditor#351 на время загрузки редактор
+        // подменялся спиннером, и «текст изменился» срабатывало на пустом
+        const pasted = (text: string) =>
+            text.match(/file_seg\d+_[a-z0-9]+\.\w+/g)?.length ?? 0;
+        await expect
+            .poll(async () => pasted(await this.segmentText(index)), {
+                timeout: 30_000,
+            })
+            .toBeGreaterThan(pasted(before));
+    }
+
+    /** Строка в свою преамбулу сегмента прямо перед \begin{document} */
+    async addLineBeforeBeginDocument(
+        index: number,
+        line: string
+    ): Promise<void> {
+        const text = await this.readSegmentText(index);
+        expect(text).toContain('\\begin{document}');
+        await this.fillSegment(
+            index,
+            text.replace('\\begin{document}', `${line}\n\\begin{document}`)
+        );
+    }
+
+    async expectNoSegmentContainsText(
+        text: string,
+        timeout = 60_000
+    ): Promise<void> {
+        await this.projectView.showEditor();
+        await expect
+            .poll(
+                async () =>
+                    (await this.locators.segmentEditors.allTextContents()).some(
+                        (content) => content.includes(text)
+                    ),
+                { timeout }
+            )
+            .toBe(false);
     }
 
     async readSegmentText(index: number): Promise<string> {

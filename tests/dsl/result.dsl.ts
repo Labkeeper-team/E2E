@@ -114,6 +114,59 @@ export class ResultDsl {
             .toBeGreaterThan(MIN_DRAWN_PIXELS);
     }
 
+    /**
+     * На странице PDF есть картинка этого цвета: текст чёрный, и пикселей
+     * красного или синего на ней иначе не бывает
+     */
+    async expectPdfPicture(
+        pageNumber: number,
+        color: 'red' | 'blue'
+    ): Promise<void> {
+        await this.projectView.showPdf();
+        const canvas = this.locators.pdfPageCanvas(pageNumber);
+        await expect(canvas).toBeVisible({ timeout: PDF_RENDER_TIMEOUT_MS });
+        await expect
+            .poll(
+                () =>
+                    canvas.evaluate((element, wanted) => {
+                        if (!(element instanceof HTMLCanvasElement)) {
+                            return 0;
+                        }
+                        const context = element.getContext('2d');
+                        if (!context) {
+                            return 0;
+                        }
+                        const { data } = context.getImageData(
+                            0,
+                            0,
+                            element.width,
+                            element.height
+                        );
+                        let colored = 0;
+                        for (let index = 0; index < data.length; index += 4) {
+                            const [red, green, blue] = [
+                                data[index],
+                                data[index + 1],
+                                data[index + 2],
+                            ];
+                            const match =
+                                wanted === 'red'
+                                    ? red > 180 && green < 80 && blue < 80
+                                    : blue > 180 && red < 80 && green < 80;
+                            if (match) {
+                                colored += 1;
+                            }
+                        }
+                        return colored;
+                    }, color),
+                {
+                    message: `PDF page ${pageNumber} has no ${color} picture`,
+                    timeout: PDF_RENDER_TIMEOUT_MS,
+                }
+            )
+            .toBeGreaterThan(MIN_DRAWN_PIXELS);
+    }
+
     async readPdfText(): Promise<string> {
         await this.expectPdf();
         // A repeated compilation clears the viewer and draws the canvas before the text layer, and expect.poll ends on a thrown error instead of polling again, so this wait may not be shorter than the poll around it

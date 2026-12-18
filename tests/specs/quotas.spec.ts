@@ -41,6 +41,8 @@ test.describe('Quotas', () => {
             quotas.maxFileSizeBytes + 1 > MAX_REQUEST_BODY_BYTES,
             'The file quota is above the request body limit'
         );
+        // на десктопе загрузка идёт из открытого менеджера файлов
+        await app.files.open();
 
         await app.quotas.uploadFiles([
             {
@@ -71,6 +73,7 @@ test.describe('Quotas', () => {
             quotas.maxFileSizeBytes + 1 > MAX_REQUEST_BODY_BYTES,
             'The file quota is above the request body limit'
         );
+        await app.files.open();
         await app.files.createFile();
         await app.files.openTextFile('new.txt');
 
@@ -94,6 +97,14 @@ test.describe('Quotas', () => {
             quotas.maxUserFiles > 200,
             'The file count quota is too large to reach in a daily run'
         );
+        // загрузки идут по одной: время теста растёт с квотой
+        test.setTimeout(
+            Math.max(
+                test.info().timeout,
+                180_000 + (quotas.maxUserFiles + 1) * 3_000
+            )
+        );
+        await app.files.open();
 
         await app.quotas.uploadFiles(
             Array.from({ length: quotas.maxUserFiles + 1 }, (_, index) => ({
@@ -103,7 +114,11 @@ test.describe('Quotas', () => {
             }))
         );
 
-        await app.quotas.expectWindow(QUOTA_LABELS.filesCount);
+        // файлы уходят по одному запросу, и до отказа сервера идут все загрузки
+        await app.quotas.expectWindow(
+            QUOTA_LABELS.filesCount,
+            60_000 + (quotas.maxUserFiles + 1) * 3_000
+        );
         await app.quotas.contactSupport(QUOTA_LABELS.filesCount);
     });
 });

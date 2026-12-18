@@ -166,6 +166,85 @@ export class AgentLocators {
         );
     }
 
+    get pdfMarksCheckbox(): Locator {
+        return this.settingsPanel.getByRole('checkbox', {
+            name: 'Mark agent edits in the PDF',
+        });
+    }
+
+    /** Карточка правки параметров проекта под «LaTeX заголовок» (LabkeeperEditor#284) */
+    get projectParametersCard(): Locator {
+        return this.page.getByTestId('project-parameters-hunk');
+    }
+
+    projectParametersCardButton(name: 'Accept change' | 'Revert change'): Locator {
+        return this.projectParametersCard.getByRole('button', { name });
+    }
+
+    /** Точка на кнопке параметров проекта: правка агента ждёт решения */
+    get projectParametersBadge(): Locator {
+        return this.page.locator('.project-settings-icon__badge');
+    }
+
+    get projectSettingsButton(): Locator {
+        return this.page
+            .locator('.code-settings-header-container .dropdown-menu-container')
+            .first();
+    }
+
+    /** Пункт меню параметров проекта: свои радиокнопки с классом checked */
+    projectSettingsRadio(name: string): Locator {
+        return this.page
+            .locator('.project-settings-dropdown:visible .labkeeper-radio')
+            .filter({
+                hasText: new RegExp(
+                    `^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`
+                ),
+            });
+    }
+
+    /** Отмеченные пункты меню параметров проекта */
+    get projectSettingsCheckedRadios(): Locator {
+        return this.page.locator(
+            '.project-settings-dropdown:visible .labkeeper-radio.checked'
+        );
+    }
+
+    get pdfAgentMarks(): Locator {
+        return this.page.locator('.pdf-agent-mark');
+    }
+
+    get checkpoint(): Locator {
+        return this.page.getByRole('group', { name: 'Agent changes' });
+    }
+
+    get checkpointRevertButton(): Locator {
+        return this.checkpoint.getByRole('button', { name: /^Revert/ });
+    }
+
+    get revertDialog(): Locator {
+        return this.page.getByRole('dialog', { name: 'Revert the changes?' });
+    }
+
+    get revertDialogConfirmButton(): Locator {
+        return this.revertDialog.getByRole('button', { name: /^Revert/ });
+    }
+
+    attachedFileDeleteButton(name: string): Locator {
+        return this.page
+            .locator('.agent-files__item')
+            .filter({ has: this.attachedFile(name) })
+            .locator('.agent-files__delete');
+    }
+
+    get deleteFileDialog(): Locator {
+        return this.page.locator('.delete-files-modal');
+    }
+
+    deleteFileDialogButton(name: 'Delete' | 'Cancel'): Locator {
+        return this.deleteFileDialog.getByRole('button', { name, exact: true });
+    }
+
     get acceptAllButton(): Locator {
         return this.page.getByRole('button', {
             name: 'Accept all',

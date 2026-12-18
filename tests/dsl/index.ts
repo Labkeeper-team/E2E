@@ -6,6 +6,7 @@ import { CompilationDsl } from './compilation.dsl';
 import { EditorPerformanceDsl } from './editor-performance.dsl';
 import { EditorDsl } from './editor.dsl';
 import { FileManagerDsl } from './file-manager.dsl';
+import { HintsDsl } from './hints.dsl';
 import { HotkeysDsl } from './hotkeys.dsl';
 import { LandingDsl } from './landing.dsl';
 import { NavigationDsl } from './navigation.dsl';
@@ -26,6 +27,7 @@ export class LabkeeperDsl {
     readonly compilation: CompilationDsl;
     readonly editor: EditorDsl;
     readonly files: FileManagerDsl;
+    readonly hints: HintsDsl;
     readonly hotkeys: HotkeysDsl;
     readonly landing: LandingDsl;
     readonly navigation: NavigationDsl;
@@ -48,6 +50,7 @@ export class LabkeeperDsl {
         this.compilation = new CompilationDsl(page, projectView, responses);
         this.editor = new EditorDsl(page, projectView);
         this.files = new FileManagerDsl(page, projectView);
+        this.hints = new HintsDsl(page, projectView);
         this.hotkeys = new HotkeysDsl(page);
         this.landing = new LandingDsl(page);
         this.navigation = new NavigationDsl(page);

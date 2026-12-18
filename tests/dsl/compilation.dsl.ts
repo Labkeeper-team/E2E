@@ -191,6 +191,38 @@ export class CompilationDsl {
         return response;
     }
 
+    /** Run as a guest: a PDF with or without errors, or the login on HTTP 425 */
+    async runAsGuest(): Promise<'loginRequired' | DocumentRunResult> {
+        const response = await this.runAndWaitForResponse();
+        if (response.status() === 425) {
+            return 'loginRequired';
+        }
+        expect([200, 203]).toContain(response.status());
+        return { withErrors: response.status() === 203 };
+    }
+
+    /**
+     * Compiles with a keyboard shortcut as a guest. HTTP 425 is the daily
+     * anonymous limit: the editor then opens the login and the run is over
+     */
+    async runWithKeysAsGuest(
+        keys: string
+    ): Promise<'loginRequired' | DocumentRunResult> {
+        await this.projectView.showEditor();
+        const response = await this.clickRunAndWaitForResponse(
+            undefined,
+            () => this.page.keyboard.press(keys)
+        );
+        await expect(this.locators.enabledRunButton).toBeAttached({
+            timeout: 60_000,
+        });
+        if (response.status() === 425) {
+            return 'loginRequired';
+        }
+        expect([200, 203]).toContain(response.status());
+        return { withErrors: response.status() === 203 };
+    }
+
     /** Compiles with a keyboard shortcut instead of the Run button and expects the given HTTP status */
     async runWithKeys(keys: string, expectedStatus = 200): Promise<void> {
         await this.projectView.showEditor();
