@@ -180,6 +180,15 @@ export class FileManagerLocators {
         return this.panel.getByText('No files yet', { exact: true });
     }
 
+    /** Полоса над файлом .tex о том, как он попадает в документ */
+    get texEntryNote(): Locator {
+        return this.page.locator('.tex-entry-note');
+    }
+
+    texEntryNoteButton(name: 'Include' | 'Move into segments'): Locator {
+        return this.texEntryNote.getByRole('button', { name, exact: true });
+    }
+
     get toast(): Locator {
         return this.page.locator('.Toastify__toast');
     }

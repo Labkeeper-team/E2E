@@ -140,6 +140,17 @@ export class LandingDsl {
         this.language = language;
     }
 
+    /** Переход с главной в редактор кнопкой первого экрана: гость попадает в LaTeX-проект */
+    async openEditorFromHero(): Promise<void> {
+        await this.locators.heroEditorButton.click();
+        await expect(this.page).toHaveURL(/\/project\/default/, {
+            timeout: 60_000,
+        });
+        await new EditorLocators(this.page).editorRoot.waitFor({
+            timeout: 120_000,
+        });
+    }
+
     async openTemplates(): Promise<void> {
         await this.setNavigationOpen(true);
         await this.locators.templatesLink.click();

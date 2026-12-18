@@ -35,6 +35,11 @@ export class LandingLocators {
             .first();
     }
 
+    /** Кнопка «Попробовать редактор» в первом экране: ведёт в LaTeX-редактор гостя */
+    get heroEditorButton(): Locator {
+        return this.page.locator('.hero__actions a.hero__btn');
+    }
+
     get templatesLink(): Locator {
         return this.page.locator('nav.js-nav a[href="/templates"]');
     }

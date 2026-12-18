@@ -121,6 +121,18 @@ export class AgentDsl {
         await expect(this.locators.responses.last()).toBeVisible();
     }
 
+    /**
+     * Конец прогона в обычном режиме: собранный документ уводит колонку на
+     * «Итоговый документ», поэтому ответ ищем, вернувшись в чат
+     */
+    async waitForAnswerInChat(): Promise<void> {
+        await expect(this.locators.stopButton).toBeHidden({
+            timeout: AGENT_RUN_TIMEOUT_MS,
+        });
+        await this.openAgentTab();
+        await expect(this.locators.responses.last()).toBeVisible();
+    }
+
     async expectSteps(labels: (string | RegExp)[]): Promise<void> {
         for (const label of labels) {
             await expect(
@@ -201,6 +213,137 @@ export class AgentDsl {
             timeout: 30_000,
         });
         await expect(this.locators.responses).toHaveCount(0);
+    }
+
+    /** Отметки правок агента в PDF по умолчанию выключены (LabkeeperEditor#190): включаем их в настройках */
+    async showPdfMarks(): Promise<void> {
+        await this.locators.settingsButton.click();
+        await expect(this.locators.settingsPanel).toBeVisible();
+        await this.locators.pdfMarksCheckbox.check();
+        await this.closeSettings();
+    }
+
+    /** Карточка правки параметров проекта со старыми и новыми значениями и точка у меню параметров */
+    async expectProjectParametersChange(values: string[]): Promise<void> {
+        await expect(this.locators.projectParametersCard).toBeVisible({
+            timeout: 60_000,
+        });
+        for (const value of values) {
+            await expect(this.locators.projectParametersCard).toContainText(
+                value
+            );
+        }
+        await expect(
+            this.locators.projectParametersCardButton('Accept change')
+        ).toBeVisible();
+        await expect(
+            this.locators.projectParametersCardButton('Revert change')
+        ).toBeVisible();
+        await expect(this.locators.projectParametersBadge).toBeVisible();
+    }
+
+    /** Что отмечено в меню параметров проекта: компилятор, режим округления */
+    async readProjectSettingsChosen(): Promise<string[]> {
+        await this.locators.projectSettingsButton.click();
+        await expect(
+            this.locators.projectSettingsCheckedRadios.first()
+        ).toBeVisible();
+        const chosen = (
+            await this.locators.projectSettingsCheckedRadios.allTextContents()
+        ).map((text) => text.trim());
+        await this.page.keyboard.press('Escape');
+        return chosen;
+    }
+
+    /** В меню параметров проекта отмечены эти значения */
+    async expectProjectSettingsChosen(names: string[]): Promise<void> {
+        await this.locators.projectSettingsButton.click();
+        for (const name of names) {
+            await expect(this.locators.projectSettingsRadio(name)).toHaveClass(
+                /checked/
+            );
+        }
+        await this.page.keyboard.press('Escape');
+    }
+
+    async revertProjectParametersChange(): Promise<void> {
+        await this.locators
+            .projectParametersCardButton('Revert change')
+            .click();
+        await expect(this.locators.projectParametersCard).toHaveCount(0, {
+            timeout: 30_000,
+        });
+        await expect(this.locators.projectParametersBadge).toHaveCount(0);
+    }
+
+    async expectPdfMark(): Promise<void> {
+        await expect(this.locators.pdfAgentMarks.first()).toBeAttached({
+            timeout: 60_000,
+        });
+    }
+
+    async expectNoPdfMarks(): Promise<void> {
+        await expect(this.locators.pdfAgentMarks).toHaveCount(0, {
+            timeout: 60_000,
+        });
+    }
+
+    /**
+     * Щелчок по отметке правки. Отметка лежит под текстовым слоем PDF, и
+     * страница ищет её по координатам щелчка: щёлкаем в её середину
+     */
+    async clickPdfMark(): Promise<void> {
+        const box = await this.locators.pdfAgentMarks.first().boundingBox();
+        expect(box, 'The agent mark has no box on the page').toBeTruthy();
+        if (box) {
+            await this.page.mouse.click(
+                box.x + box.width / 2,
+                box.y + box.height / 2
+            );
+        }
+    }
+
+    /** Рамка отката в чате и «Откатить» с подтверждением */
+    async revertCheckpoint(): Promise<void> {
+        await expect(this.locators.checkpoint).toBeVisible({ timeout: 30_000 });
+        await expect(this.locators.checkpointRevertButton).toBeEnabled({
+            timeout: 30_000,
+        });
+        await this.locators.checkpointRevertButton.click();
+        if (await this.locators.revertDialog.isVisible()) {
+            await this.locators.revertDialogConfirmButton.click();
+        }
+        await expect(this.locators.checkpoint).toHaveCount(0, {
+            timeout: 60_000,
+        });
+    }
+
+    async pressDeleteOnAttachedFile(name: string): Promise<void> {
+        await this.locators.attachedFile(name).hover();
+        await this.locators.attachedFileDeleteButton(name).click();
+        await expect(this.locators.deleteFileDialog).toBeVisible();
+        await expect(this.locators.deleteFileDialog).toContainText(
+            'Delete the file from the project?'
+        );
+        for (const button of ['Delete', 'Cancel'] as const) {
+            await expect(
+                this.locators.deleteFileDialogButton(button)
+            ).toBeVisible();
+        }
+    }
+
+    async answerDeleteFileDialog(button: 'Delete' | 'Cancel'): Promise<void> {
+        await this.locators.deleteFileDialogButton(button).click();
+        await expect(this.locators.deleteFileDialog).toHaveCount(0, {
+            timeout: 30_000,
+        });
+    }
+
+    async expectAttachedFile(name: string, shown: boolean): Promise<void> {
+        await expect(this.locators.attachedFile(name)).toHaveCount(
+            shown ? 1 : 0,
+            { timeout: 30_000 }
+        );
     }
 
     async expectNoPendingEdits(): Promise<void> {
