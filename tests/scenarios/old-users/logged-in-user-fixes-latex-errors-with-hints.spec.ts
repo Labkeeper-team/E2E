@@ -52,6 +52,9 @@ test.describe('Logged-in user fixes LaTeX errors with hints', () => {
                 'unclosed_environment',
                 'Add \\end{enumerate}'
             );
+            // сборка с ошибками сама раскрывает панель: свернём её, чтобы в
+            // пункте 26 было видно, что раскрывает «Показать ошибки»
+            await app.hints.collapseProblems();
             await app.hints.savePdfExpectingWarning();
             await app.hints.showErrorsFromWarning();
         });

@@ -98,7 +98,12 @@ test.describe('Quotas', () => {
             'The file count quota is too large to reach in a daily run'
         );
         // загрузки идут по одной: время теста растёт с квотой
-        test.setTimeout(180_000 + (quotas.maxUserFiles + 1) * 3_000);
+        test.setTimeout(
+            Math.max(
+                test.info().timeout,
+                180_000 + (quotas.maxUserFiles + 1) * 3_000
+            )
+        );
         await app.files.open();
 
         await app.quotas.uploadFiles(

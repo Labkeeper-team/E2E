@@ -33,15 +33,17 @@ test.describe('Guest fixes LaTeX with hints and uses hotkeys', () => {
             `Guest builds with keyboard shortcuts run only in ${guestProfile}`
         );
         let body = 0;
-        // гостевые сборки тратят общий дневной лимит адреса: на 425 сценарий кончается по шагу 18
+        // гостевые сборки тратят общий дневной лимит адреса: на 425 редактор
+        // просит войти, и сценарий кончается, как в пункте 18, на любой из сборок
         let loginRequired = false;
-        const stopOnLogin = (outcome: unknown) => {
+        const stopOnLogin = async (outcome: unknown) => {
             if (outcome === 'loginRequired' || outcome === 425) {
                 loginRequired = true;
+                await app.auth.expectLoginRequired();
                 test.info().annotations.push({
                     type: 'guest limit',
                     description:
-                        'The editor asked to sign in: the scenario ends at step 18',
+                        'The editor asked to sign in: the scenario ends as in step 18',
                 });
             }
             return loginRequired;
@@ -78,7 +80,7 @@ test.describe('Guest fixes LaTeX with hints and uses hotkeys', () => {
             const outcome = await app.compilation.runWithKeysAsGuest(
                 await app.hotkeys.withMod('Enter')
             );
-            stopOnLogin(outcome);
+            await stopOnLogin(outcome);
         });
         if (loginRequired) {
             return;
@@ -86,15 +88,18 @@ test.describe('Guest fixes LaTeX with hints and uses hotkeys', () => {
 
         await test.step('switches to XeLaTeX from the problems panel', async () => {
             await app.hints.expectXelatexStrip();
-            if (stopOnLogin(await app.hints.switchToXelatex())) {
+            if (await stopOnLogin(await app.hints.switchToXelatex())) {
                 return;
             }
             // в преамбуле карточки для pdfLaTeX шрифт без кириллицы: под XeLaTeX
             // её ставит подсказка о шрифтах, переключения одного мало
             await app.hints.expectHint('font_without_cyrillic');
-            if (stopOnLogin(await app.hints.applyHintFix('font_without_cyrillic'))) {
+            const fixed = await app.hints.applyHintFix('font_without_cyrillic');
+            if (await stopOnLogin(fixed)) {
                 return;
             }
+            // пункт 23: эта сборка уже без ошибок
+            test.expect(fixed).toBe(200);
             await app.results.expectPdfTextContains('Поиск слова');
         });
         if (loginRequired) {
@@ -104,7 +109,7 @@ test.describe('Guest fixes LaTeX with hints and uses hotkeys', () => {
         await test.step('an error keeps the PDF, Save PDF warns and shows the errors', async () => {
             await app.editor.appendToSegment(body, LATEX_ERROR);
             const outcome = await app.compilation.runAsGuest();
-            if (stopOnLogin(outcome)) {
+            if (await stopOnLogin(outcome)) {
                 return;
             }
             await app.results.expectPdf();
@@ -122,7 +127,7 @@ test.describe('Guest fixes LaTeX with hints and uses hotkeys', () => {
         await test.step('without the error the PDF is saved without a warning', async () => {
             await app.editor.deleteCharactersFromEnd(body, LATEX_ERROR.length);
             const outcome = await app.compilation.runAsGuest();
-            if (stopOnLogin(outcome)) {
+            if (await stopOnLogin(outcome)) {
                 return;
             }
             await app.hints.savePdfWithoutWarning();
