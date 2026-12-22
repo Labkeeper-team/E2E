@@ -99,13 +99,32 @@ test.describe('New user LaTeX preview scenarios', () => {
             await app.results.expectCompilationError(LOGIN_REQUIRED_PROBLEM);
         });
 
-        await test.step('asks the guest to log in before cloning', async () => {
-            await app.editor.requestCloneAsGuest();
-            await app.auth.expectLoginRequired();
+        // A template without files opens as the guest's own copy without a login (LabkeeperEditor#338)
+        let loginModalOpen = false;
+        await test.step('offers the guest a copy of the template', async () => {
+            const offer = await app.editor.guestCopyOffer();
+            test.info().annotations.push({
+                type: 'guest copy',
+                description:
+                    offer === 'edit_copy'
+                        ? 'edited a copy without a login'
+                        : 'the template has files, cloning asked for a login',
+            });
+            if (offer === 'clone') {
+                await app.editor.requestCloneAsGuest();
+                await app.auth.expectLoginRequired();
+                loginModalOpen = true;
+                return;
+            }
+            await app.editor.openGuestCopy();
         });
 
-        await test.step('logs in with the test account in the same modal', async () => {
-            await app.auth.loginInOpenAuthModal(user);
+        await test.step('logs in with the test account', async () => {
+            if (loginModalOpen) {
+                await app.auth.loginInOpenAuthModal(user);
+            } else {
+                await app.auth.login(user);
+            }
             const privacyPolicyShown =
                 await app.auth.acceptPrivacyPolicyIfShown();
             test.info().annotations.push({

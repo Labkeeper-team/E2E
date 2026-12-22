@@ -229,10 +229,17 @@ export class EditorLocators {
             .getByText('readonly public project', { exact: true });
     }
 
+    // A guest sees "Edit a copy" on a public project without files (LabkeeperEditor#338) and "Clone" otherwise
     get cloneProjectButton(): Locator {
         return this.page
             .locator('.project-pane--active')
-            .getByRole('button', { name: 'Clone', exact: true });
+            .getByRole('button', { name: /^(Clone|Edit a copy)$/ });
+    }
+
+    get guestCopyButton(): Locator {
+        return this.page
+            .locator('.project-pane--active')
+            .getByRole('button', { name: 'Edit a copy', exact: true });
     }
 
     get projectTitleInput(): Locator {
