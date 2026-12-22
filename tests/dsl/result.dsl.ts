@@ -229,6 +229,46 @@ export class ResultDsl {
             .toBe(0);
     }
 
+    /**
+     * LabkeeperEditor#381: a long PDF shows its first pages without waiting for the rest.
+     * Every page has its place at once, a canvas only near the screen
+     */
+    async expectLongPdfDrawnNearScreen(
+        pageCount: number,
+        maxDrawnPages: number
+    ): Promise<void> {
+        await this.projectView.showPdf();
+        await expect(this.locators.loadingPdf).toBeHidden({
+            timeout: PDF_RENDER_TIMEOUT_MS,
+        });
+        await expect(this.locators.pdfPages).toHaveCount(pageCount);
+        await expect(this.locators.pdfPageCanvas(1)).toBeVisible({
+            timeout: PDF_RENDER_TIMEOUT_MS,
+        });
+        expect(await this.locators.pdfCanvases.count()).toBeLessThanOrEqual(
+            maxDrawnPages
+        );
+    }
+
+    async scrollPdfToEnd(): Promise<void> {
+        await this.projectView.showPdf();
+        await this.locators.pdfScrollContainer.evaluate((container) => {
+            container.scrollTop = container.scrollHeight;
+        });
+    }
+
+    async expectPdfPageDrawn(pageNumber: number): Promise<void> {
+        await expect(this.locators.pdfPageCanvas(pageNumber)).toBeVisible({
+            timeout: PDF_RENDER_TIMEOUT_MS,
+        });
+    }
+
+    async expectPdfDrawnPagesAtMost(maxDrawnPages: number): Promise<void> {
+        expect(await this.locators.pdfCanvases.count()).toBeLessThanOrEqual(
+            maxDrawnPages
+        );
+    }
+
     async expectPdfScrolledToText(text: string): Promise<void> {
         await this.projectView.showPdf();
         const target = this.locators.pdfText(text);

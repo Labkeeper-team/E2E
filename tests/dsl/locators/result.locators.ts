@@ -25,6 +25,10 @@ export class ResultLocators {
         return this.pdfPage(pageNumber).locator('canvas');
     }
 
+    get pdfCanvases(): Locator {
+        return this.pdfPages.locator('canvas');
+    }
+
     get pdfTextLayers(): Locator {
         return this.container.locator('.textLayer');
     }
