@@ -649,6 +649,32 @@ export class EditorDsl {
         await this.locators.cloneProjectButton.click();
     }
 
+    /** What a guest is offered on a public project: a copy without login when it has no files, a login to clone otherwise */
+    async guestCopyOffer(): Promise<'edit_copy' | 'clone'> {
+        await this.projectView.showEditor();
+        await expect(this.locators.cloneProjectButton).toBeVisible();
+        return (await this.locators.guestCopyButton.count()) > 0
+            ? 'edit_copy'
+            : 'clone';
+    }
+
+    /** The guest copy opens in the guest's own project, editable and without a login */
+    async openGuestCopy(): Promise<void> {
+        await this.projectView.showEditor();
+        await this.locators.guestCopyButton.click();
+        await expect(this.page).toHaveURL(/\/project\/default(\/|$|\?)/);
+        await this.projectView.showEditor();
+        await expect(this.locators.cloneProjectButton).toBeHidden();
+        await expect(this.locators.readOnlyBadge).toBeHidden();
+        const editorCount = await this.locators.segmentEditors.count();
+        expect(editorCount).toBeGreaterThan(0);
+        for (let index = 0; index < editorCount; index += 1) {
+            await expect(
+                this.locators.segmentEditor(index)
+            ).not.toHaveAttribute('aria-readonly', 'true');
+        }
+    }
+
     async expectOwnEditableProject(): Promise<void> {
         await this.projectView.showEditor();
         await expect(this.locators.cloneProjectButton).toBeHidden();
