@@ -194,6 +194,11 @@ export class ResultDsl {
             .toMatch(expected);
     }
 
+    /** В собранном PDF этого текста нет. Сначала дождитесь текста, который там есть: пустой PDF тоже ничего не содержит */
+    async expectPdfTextMissing(text: string): Promise<void> {
+        expect(await this.readPdfText()).not.toContain(text);
+    }
+
     async matchPdfTextSnapshot(name: string): Promise<void> {
         expect(await this.readPdfText()).toMatchSnapshot(name);
     }

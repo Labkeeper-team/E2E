@@ -43,6 +43,12 @@ export class FileManagerLocators {
             .filter({ hasText: name });
     }
 
+    get userFileNames(): Locator {
+        return this.panel.locator(
+            '.file-tree-user-branch .tree-row-file .tree-row-label'
+        );
+    }
+
     fileRow(name: string): Locator {
         return this.panel
             .locator('.file-tree-user-branch .tree-row-file')
@@ -93,6 +99,22 @@ export class FileManagerLocators {
         return this.page
             .locator('.tree-menu-item:visible')
             .filter({ hasText: /^Edit$/ });
+    }
+
+    get makeMainMenuItem(): Locator {
+        return this.page
+            .locator('.tree-menu-item:visible')
+            .filter({ hasText: /^Make main$/ });
+    }
+
+    /** Сегменты проекта строкой среди файлов (LabkeeperEditor#401) */
+    get segmentsRow(): Locator {
+        return this.panel.locator('[data-segments-row]');
+    }
+
+    /** Отметка «из этого файла собирается PDF» */
+    mainMark(row: Locator): Locator {
+        return row.locator('.tree-main-file');
     }
 
     folderEditButton(name: string): Locator {
