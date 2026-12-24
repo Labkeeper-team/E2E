@@ -293,6 +293,60 @@ export class FileManagerDsl {
         ).toBeTruthy();
     }
 
+    /** «Сделать главным» в меню файла: дальше PDF собирается из него */
+    async makeMain(name: string): Promise<void> {
+        await this.projectView.showFiles();
+        await this.files.fileMenuButton(name).click();
+        const responsePromise = this.page.waitForResponse(
+            (response) =>
+                /\/api\/v\d+\/public\/project\/[^/]+\/entry-point$/.test(
+                    new URL(response.url()).pathname
+                ),
+            { timeout: 30_000 }
+        );
+        responsePromise.catch(() => undefined);
+        await this.files.makeMainMenuItem.click();
+        expect(
+            (await responsePromise).ok(),
+            `The entry point was not changed to ${name}`
+        ).toBeTruthy();
+        await this.expectMainFile(name);
+    }
+
+    /** Отмечен главным этот файл и только он; null это сегменты проекта */
+    async expectMainFile(name: string | null): Promise<void> {
+        await this.projectView.showFiles();
+        const row =
+            name === null ? this.files.segmentsRow : this.files.fileRow(name);
+        await expect(this.files.mainMark(row)).toBeVisible({
+            timeout: 30_000,
+        });
+        await expect(this.files.mainMark(this.files.panel)).toHaveCount(1);
+    }
+
+    /** Сегменты открывает их строка среди файлов: у проекта с главным файлом они не основной экран */
+    async openSegments(): Promise<void> {
+        await this.projectView.showFiles();
+        await this.files.segmentsRow.click();
+        await this.projectView.showEditor();
+        await expect(this.files.textFileEditor).toBeHidden({
+            timeout: 30_000,
+        });
+        this.openTextFileName = undefined;
+    }
+
+    /** Имена файлов пользователя, как они стоят в дереве, без сегментов */
+    async expectOnlyFiles(names: string[]): Promise<void> {
+        await this.projectView.showFiles();
+        await expect
+            .poll(async () =>
+                (await this.files.userFileNames.allTextContents())
+                    .map((name) => name.trim())
+                    .sort()
+            )
+            .toEqual([...names].sort());
+    }
+
     async createFolder(name: string): Promise<void> {
         await this.projectView.showFiles();
         await this.files.createFolderButton.click();

@@ -268,6 +268,15 @@ export class EditorDsl {
             .toContain(text);
     }
 
+    async expectAnySegmentMatches(pattern: RegExp): Promise<void> {
+        await this.projectView.showEditor();
+        await expect
+            .poll(async () =>
+                (await this.locators.segmentEditors.allTextContents()).join('\n')
+            )
+            .toMatch(pattern);
+    }
+
     async expectAnySegmentContainsText(text: string): Promise<void> {
         await this.projectView.showEditor();
         await expect
