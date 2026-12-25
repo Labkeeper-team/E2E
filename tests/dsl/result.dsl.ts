@@ -731,10 +731,11 @@ export class ResultDsl {
     }
 
     async expectToast(text?: string | RegExp): Promise<void> {
-        await expect(this.locators.toast.first()).toBeVisible();
-
-        if (text !== undefined) {
-            await expect(this.locators.toast.first()).toContainText(text);
-        }
+        // Other toasts may already be on the screen, such as the offer to make an uploaded document the main file
+        const toast =
+            text === undefined
+                ? this.locators.toast
+                : this.locators.toast.filter({ hasText: text });
+        await expect(toast.first()).toBeVisible();
     }
 }

@@ -51,16 +51,19 @@ export class FileManagerDsl {
         await expect(this.files.tree).toBeVisible({ timeout: 30_000 });
     }
 
+    // On a phone the files are a separate screen without a close button since LabkeeperEditor#401: the view switcher leaves it
     async close(): Promise<void> {
-        await this.projectView.showFiles();
-        await this.files.closeButton.click();
+        if (this.projectView.isMobile()) {
+            await this.projectView.showEditor();
+        } else {
+            await this.files.closeButton.click();
+        }
         await expect(this.files.panel).toBeHidden();
     }
 
     async closeFromStack(): Promise<void> {
-        await this.projectView.showFiles();
         if (this.projectView.isMobile()) {
-            await this.files.closeButton.click();
+            await this.projectView.showEditor();
         } else {
             await this.page.keyboard.press('Escape');
         }
