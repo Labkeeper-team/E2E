@@ -46,10 +46,11 @@ export class ProjectLocators {
         return this.newProjectPage.getByRole('textbox');
     }
 
+    // The LaTeX project of segments is called "Hybrid LaTeX" since LabkeeperEditor#401, "Classic LaTeX" is a single main.tex
     projectTypeOption(type: 'Markdown' | 'LaTeX'): Locator {
         return this.newProjectPage.locator('.new-project__type').filter({
             has: this.page.locator('.new-project__type-name', {
-                hasText: new RegExp(`^${type}$`),
+                hasText: type === 'LaTeX' ? /^(Hybrid )?LaTeX$/ : /^Markdown$/,
             }),
         });
     }
