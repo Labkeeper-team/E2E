@@ -207,7 +207,7 @@ export class FileManagerLocators {
         return this.page.locator('.tex-entry-note');
     }
 
-    texEntryNoteButton(name: 'Include' | 'Move into segments'): Locator {
+    texEntryNoteButton(name: 'Include' | 'Make main'): Locator {
         return this.texEntryNote.getByRole('button', { name, exact: true });
     }
 

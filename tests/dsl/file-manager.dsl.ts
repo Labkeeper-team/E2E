@@ -127,10 +127,12 @@ export class FileManagerDsl {
         });
     }
 
-    /** «Перенести в сегменты»: документ уходит в сегменты, и файл закрывается */
-    async moveOpenFileIntoSegments(): Promise<void> {
-        await this.files.texEntryNoteButton('Move into segments').click();
-        await expect(this.files.textFileEditorContent).toBeHidden({
+    /** «Сделать главным» на полосе над файлом: PDF собирается из него, и полоса пропадает */
+    async makeOpenFileMain(): Promise<void> {
+        await this.changeEntryPoint(() =>
+            this.files.texEntryNoteButton('Make main').click()
+        );
+        await expect(this.files.texEntryNote).toHaveCount(0, {
             timeout: 30_000,
         });
     }
@@ -300,6 +302,11 @@ export class FileManagerDsl {
     async makeMain(name: string): Promise<void> {
         await this.projectView.showFiles();
         await this.files.fileMenuButton(name).click();
+        await this.changeEntryPoint(() => this.files.makeMainMenuItem.click());
+        await this.expectMainFile(name);
+    }
+
+    private async changeEntryPoint(choose: () => Promise<void>): Promise<void> {
         const responsePromise = this.page.waitForResponse(
             (response) =>
                 /\/api\/v\d+\/public\/project\/[^/]+\/entry-point$/.test(
@@ -308,12 +315,11 @@ export class FileManagerDsl {
             { timeout: 30_000 }
         );
         responsePromise.catch(() => undefined);
-        await this.files.makeMainMenuItem.click();
+        await choose();
         expect(
             (await responsePromise).ok(),
-            `The entry point was not changed to ${name}`
+            'The server did not change the entry point'
         ).toBeTruthy();
-        await this.expectMainFile(name);
     }
 
     /** Отмечен главным этот файл и только он; null это сегменты проекта */
