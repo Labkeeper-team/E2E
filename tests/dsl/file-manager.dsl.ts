@@ -51,16 +51,19 @@ export class FileManagerDsl {
         await expect(this.files.tree).toBeVisible({ timeout: 30_000 });
     }
 
+    // On a phone the files are a separate screen without a close button since LabkeeperEditor#401: the view switcher leaves it
     async close(): Promise<void> {
-        await this.projectView.showFiles();
-        await this.files.closeButton.click();
+        if (this.projectView.isMobile()) {
+            await this.projectView.showEditor();
+        } else {
+            await this.files.closeButton.click();
+        }
         await expect(this.files.panel).toBeHidden();
     }
 
     async closeFromStack(): Promise<void> {
-        await this.projectView.showFiles();
         if (this.projectView.isMobile()) {
-            await this.files.closeButton.click();
+            await this.projectView.showEditor();
         } else {
             await this.page.keyboard.press('Escape');
         }
@@ -124,10 +127,12 @@ export class FileManagerDsl {
         });
     }
 
-    /** «Перенести в сегменты»: документ уходит в сегменты, и файл закрывается */
-    async moveOpenFileIntoSegments(): Promise<void> {
-        await this.files.texEntryNoteButton('Move into segments').click();
-        await expect(this.files.textFileEditorContent).toBeHidden({
+    /** «Сделать главным» на полосе над файлом: PDF собирается из него, и полоса пропадает */
+    async makeOpenFileMain(): Promise<void> {
+        await this.changeEntryPoint(() =>
+            this.files.texEntryNoteButton('Make main').click()
+        );
+        await expect(this.files.texEntryNote).toHaveCount(0, {
             timeout: 30_000,
         });
     }
@@ -291,6 +296,64 @@ export class FileManagerDsl {
         expect(
             tokens.some((token) => token.className.trim().length > 0)
         ).toBeTruthy();
+    }
+
+    /** «Сделать главным» в меню файла: дальше PDF собирается из него */
+    async makeMain(name: string): Promise<void> {
+        await this.projectView.showFiles();
+        await this.files.fileMenuButton(name).click();
+        await this.changeEntryPoint(() => this.files.makeMainMenuItem.click());
+        await this.expectMainFile(name);
+    }
+
+    private async changeEntryPoint(choose: () => Promise<void>): Promise<void> {
+        const responsePromise = this.page.waitForResponse(
+            (response) =>
+                /\/api\/v\d+\/public\/project\/[^/]+\/entry-point$/.test(
+                    new URL(response.url()).pathname
+                ),
+            { timeout: 30_000 }
+        );
+        responsePromise.catch(() => undefined);
+        await choose();
+        expect(
+            (await responsePromise).ok(),
+            'The server did not change the entry point'
+        ).toBeTruthy();
+    }
+
+    /** Отмечен главным этот файл и только он; null это сегменты проекта */
+    async expectMainFile(name: string | null): Promise<void> {
+        await this.projectView.showFiles();
+        const row =
+            name === null ? this.files.segmentsRow : this.files.fileRow(name);
+        await expect(this.files.mainMark(row)).toBeVisible({
+            timeout: 30_000,
+        });
+        await expect(this.files.mainMark(this.files.panel)).toHaveCount(1);
+    }
+
+    /** Сегменты открывает их строка среди файлов: у проекта с главным файлом они не основной экран */
+    async openSegments(): Promise<void> {
+        await this.projectView.showFiles();
+        await this.files.segmentsRow.click();
+        await this.projectView.showEditor();
+        await expect(this.files.textFileEditor).toBeHidden({
+            timeout: 30_000,
+        });
+        this.openTextFileName = undefined;
+    }
+
+    /** Имена файлов пользователя, как они стоят в дереве, без сегментов */
+    async expectOnlyFiles(names: string[]): Promise<void> {
+        await this.projectView.showFiles();
+        await expect
+            .poll(async () =>
+                (await this.files.userFileNames.allTextContents())
+                    .map((name) => name.trim())
+                    .sort()
+            )
+            .toEqual([...names].sort());
     }
 
     async createFolder(name: string): Promise<void> {

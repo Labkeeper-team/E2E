@@ -10,7 +10,7 @@ const INTRO_TEXT = 'Introduction from a second file.';
 const FULL_TEX = String.raw`\documentclass{article}
 \usepackage{graphicx}
 \begin{document}
-Whole document text moved into the segments.
+Whole document text.
 \end{document}`;
 // вставленная картинка получает в проекте своё имя (LabkeeperEditor#173), а в
 // LaTeX-сегмент встаёт её адрес в хранилище
@@ -140,21 +140,23 @@ test.describe('Logged-in user manages files and links', () => {
             await app.results.expectPdfPicture(1, 'red');
         });
 
-        await test.step('a whole document in a .tex file moves into the segments', async () => {
+        await test.step('a whole document in a .tex file becomes the main file', async () => {
             await app.projects.createManagedProject('files-full-tex', 'LaTeX');
             await app.editor.hideInstructions();
             await app.files.open();
             await app.files.uploadTextFile('full.tex', FULL_TEX);
             await app.files.openTextFile('full.tex');
             await app.files.expectTexEntryNote('whole document');
-            await app.files.moveOpenFileIntoSegments();
-            await app.editor.expectSegmentContainsText(0, '\\begin{document}');
-            await app.editor.expectAnySegmentContainsText(
-                'Whole document text moved into the segments.'
-            );
+            await app.files.makeOpenFileMain();
+            await app.compilation.runSuccessfully();
+            await app.results.expectPdfTextContains('Whole document text.');
         });
 
         await test.step('a picture pasted above \\begin{document} goes right after it', async () => {
+            await app.projects.createManagedProject('files-preamble', 'LaTeX');
+            await app.editor.hideInstructions();
+            await app.editor.addSegment('Latex', FULL_TEX);
+            await app.editor.waitForSaved();
             await app.editor.placeCursorAtLineStart(0, 1);
             await app.editor.pasteImageAtCursor(0, 'plot.png');
             await app.results.expectToast('placed right after \\begin{document}');
