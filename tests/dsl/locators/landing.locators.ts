@@ -3,10 +3,6 @@ import type { Locator, Page } from '@playwright/test';
 export class LandingLocators {
     constructor(private readonly page: Page) {}
 
-    get preloader(): Locator {
-        return this.page.locator('.js-preloader');
-    }
-
     get loginLink(): Locator {
         return this.page.locator('a.header__login');
     }

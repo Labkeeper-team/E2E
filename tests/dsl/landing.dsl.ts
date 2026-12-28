@@ -67,7 +67,8 @@ export class LandingDsl {
             timeout: 60_000,
         });
         await this.waitForBrowserLanguageReload();
-        await expect(this.locators.preloader).toHaveClass(/preloader--hidden/, {
+        // The menu and the banner get their handlers from deferred scripts, which have run by then
+        await this.page.waitForLoadState('domcontentloaded', {
             timeout: 30_000,
         });
         await expect(this.locators.loginLink).toBeVisible({ timeout: 30_000 });
@@ -125,10 +126,9 @@ export class LandingDsl {
             await expect(html).toHaveAttribute('lang', language, {
                 timeout: 60_000,
             });
-            await expect(this.locators.preloader).toHaveClass(
-                /preloader--hidden/,
-                { timeout: 30_000 }
-            );
+            await this.page.waitForLoadState('domcontentloaded', {
+                timeout: 30_000,
+            });
         }
         await this.setNavigationOpen(false);
         expect(

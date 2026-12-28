@@ -85,7 +85,8 @@ export class ResultDsl {
                             return 0;
                         }
                         const context = element.getContext('2d');
-                        if (!context) {
+                        // The viewer may be redrawing the page: its canvas has no size yet
+                        if (!context || !element.width || !element.height) {
                             return 0;
                         }
                         const { data } = context.getImageData(
@@ -133,7 +134,8 @@ export class ResultDsl {
                             return 0;
                         }
                         const context = element.getContext('2d');
-                        if (!context) {
+                        // The viewer may be redrawing the page: its canvas has no size yet
+                        if (!context || !element.width || !element.height) {
                             return 0;
                         }
                         const { data } = context.getImageData(

@@ -419,6 +419,13 @@ export class EditorDsl {
         await expect(this.locators.latexFooterBoundary).toBeVisible();
     }
 
+    /** The segments bring a preamble of their own, so only the closing card is offered */
+    async expectOnlyLatexFooterCard(): Promise<void> {
+        await this.projectView.showEditor();
+        await expect(this.locators.latexFooterBoundary).toBeVisible();
+        await expect(this.locators.latexHeaderBoundary).toHaveCount(0);
+    }
+
     async insertLatexHeader(): Promise<void> {
         await this.projectView.showEditor();
         const previousCount = await this.locators.segmentEditors.count();

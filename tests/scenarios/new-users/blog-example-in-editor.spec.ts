@@ -38,8 +38,10 @@ const PRINTED_PRECISION = 0.1;
 function intervalInPdf(text: string): [number, number] | undefined {
     const match = text
         .replace(/\s+/g, '')
-        .match(/Интервал:\[(-?\d+(?:\.\d+)?);(-?\d+(?:\.\d+)?)\]/);
-    return match ? [Number(match[1]), Number(match[2])] : undefined;
+        .match(/интервал:?\[(-?\d+(?:[.,]\d+)?);(-?\d+(?:[.,]\d+)?)\]/i);
+    // the example prints a decimal comma
+    const number = (value: string) => Number(value.replace(',', '.'));
+    return match ? [number(match[1]), number(match[2])] : undefined;
 }
 
 function expectSameInterval(
@@ -179,7 +181,7 @@ test.describe('New user blog example scenarios', () => {
                 'md',
             ]);
 
-            await app.editor.expectLatexBoundaryCards();
+            await app.editor.expectOnlyLatexFooterCard();
             await app.editor.expectSegmentCount(2);
             await app.editor.expectSegmentType(0, 'Latex');
             await app.editor.expectSegmentContainsText(
